@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Massime: L’Ombre de Bastien - Démo 2D</title>
+<style>
+  body {
+    margin: 0;
+    background: #222;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  canvas {
+    background: linear-gradient(#87ceeb, #fff);
+    border: 3px solid black;
+    image-rendering: pixelated;
+  }
+  #startScreen {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    font-family: monospace;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 18px;
+    margin-top: 20px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="startScreen">
+  <h1>🎮 Massime: L’Ombre de Bastien</h1>
+  <p>Flèches = se déplacer | Espace = attaquer</p>
+  <button onclick="startGame()">▶ Jouer</button>
+</div>
+<canvas id="gameCanvas" width="800" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let gameRunning = false;
+
+// --- MUSIQUE DE FOND ---
+let music = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA="); // silencieux pour exemple
+music.loop = true;
+
+// Joueur
+const player = { x: 100, y: 300, size: 40, color: "blue", speed: 4, hp: 100 };
+const enemy = { x: 600, y: 300, size: 40, color: "red", speed: 2, dir: 1, hp: 100 };
+const attack = { range: 50, active: false };
+
+const keys = {};
+
+document.addEventListener("keydown", e => {
+  keys[e.key] = true;
+  if (e.key === " ") attack.active = true;
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key] = false;
+  if (e.key === " ") attack.active = false;
+});
+
+function update() {
+  if (keys["ArrowLeft"]) player.x -= player.speed;
+  if (keys["ArrowRight"]) player.x += player.speed;
+  if (keys["ArrowUp"]) player.y -= player.speed;
+  if (keys["ArrowDown"]) player.y += player.speed;
+
+  enemy.y += enemy.speed * enemy.dir;
+  if (enemy.y <= 50 || enemy.y >= 550) enemy.dir *= -1;
+
+  // Attaque
+  if (attack.active) {
+    if (player.x + player.size + attack.range > enemy.x &&
+        player.x < enemy.x + enemy.size &&
+        player.y < enemy.y + enemy.size &&
+        player.y + player.size > enemy.y) {
+      enemy.hp -= 0.5;
+    }
+  }
+
+  // Ennemi attaque
+  if (Math.abs(player.x - enemy.x) < 40 && Math.abs(player.y - enemy.y) < 40) {
+    player.hp -= 0.3;
+  }
+}
+
+function drawBar(x, y, w, h, percent, color) {
+  ctx.fillStyle = "#444";
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w * (percent / 100), h);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Décor simple
+  ctx.fillStyle = "#3b9d3b";
+  ctx.fillRect(0, 550, 800, 50);
+  ctx.fillStyle = "#654321";
+  ctx.fillRect(0, 590, 800, 10);
+
+  // Joueur
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  // Ennemi
+  ctx.fillStyle = enemy.color;
+  ctx.fillRect(enemy.x, enemy.y, enemy.size, enemy.size);
+
+  // Attaque
+  if (attack.active) {
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(player.x + player.size, player.y + 10, attack.range, 20);
+  }
+
+  // Barres de vie
+  drawBar(20, 20, 200, 20, player.hp, "lime");
+  drawBar(580, 20, 200, 20, enemy.hp, "red");
+
+  // Victoire/défaite
+  if (player.hp <= 0) {
+    ctx.fillStyle = "white";
+    ctx.font = "40px monospace";
+    ctx.fillText("💀 Défaite !", 300, 300);
+    gameRunning = false;
+  }
+  if (enemy.hp <= 0) {
+    ctx.fillStyle = "white";
+    ctx.font = "40px monospace";
+    ctx.fillText("🏆 Victoire !", 300, 300);
+    gameRunning = false;
+  }
+}
+
+function gameLoop() {
+  if (gameRunning) {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+function startGame() {
+  document.getElementById("startScreen").style.display = "none";
+  music.play();
+  gameRunning = true;
+  gameLoop();
+}
+</script>
+</body>
+</html>
